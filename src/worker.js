@@ -615,10 +615,13 @@ async function handle(request, env, url, reviewOnly, ctx) {
   const requestedLocale = english ? "en" : "nb-NO";
   const messages = ui(requestedLocale);
   if (request.method === "POST" || request.method === "PATCH") {
-    if (reviewOnly && !["/cart/quote", "/checkout/start", "/newsletter/subscribe"].includes(pathname)) return json({ error: messages.previewCheckout }, 403);
-    if (!["/checkout/start", "/cart/quote", "/newsletter/subscribe"].includes(pathname) && !pathname.startsWith("/reai/checkout/")) return json({ error: "Method not allowed" }, 405);
+    if (reviewOnly && !["/cart/quote", "/checkout/start", "/newsletter/subscribe", "/reai/analytics/events"].includes(pathname)) return json({ error: messages.previewCheckout }, 403);
+    if (!["/checkout/start", "/cart/quote", "/newsletter/subscribe", "/reai/analytics/events"].includes(pathname) && !pathname.startsWith("/reai/checkout/")) return json({ error: "Method not allowed" }, 405);
     if (request.headers.get("Origin") !== url.origin || request.headers.get("Sec-Fetch-Site") === "cross-site") return json({ error: "Invalid origin" }, 403);
     if (!request.headers.get("Content-Type")?.startsWith("application/json")) return json({ error: "Expected JSON" }, 415);
+    if (pathname === "/reai/analytics/events" && (reviewOnly || !env.REAI_API_BASE_URL || !env.REAI_SITE_CREDENTIAL)) {
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
     if (env.CHECKOUT_RATE_LIMIT && !(await env.CHECKOUT_RATE_LIMIT.limit({ key: `${url.host}:${request.headers.get("CF-Connecting-IP") || "local"}` })).success) return json({ error: messages.tooManyRequests }, 429);
   }
 
@@ -660,6 +663,47 @@ async function handle(request, env, url, reviewOnly, ctx) {
         return json({ error: "Newsletter signup is temporarily unavailable" }, 502);
       }
     }
+    const extractAttribution = (obj) => {
+      if (!obj || typeof obj !== "object") return {};
+      const out = {};
+      for (const [key, maxLen] of [["utmSource", 100], ["utmMedium", 100], ["utmCampaign", 150], ["utmContent", 150], ["utmTerm", 150], ["referrerHost", 253]]) {
+        if (typeof obj[key] === "string") {
+          const trimmed = obj[key].trim();
+          if (trimmed && trimmed.length <= maxLen) out[key] = trimmed;
+        }
+      }
+      return out;
+    };
+    const validOptionalString = (value, maxLen) => value == null || (typeof value === "string" && value.length <= maxLen);
+    if (pathname === "/reai/analytics/events") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      const body = await boundedJson(request, 16_384);
+      const kinds = new Set(["page_view", "product_view", "add_to_cart", "remove_from_cart", "checkout_view"]);
+      if (
+        !body || !Array.isArray(body.events) || body.events.length < 1 || body.events.length > 25 ||
+        body.events.some((event) =>
+          !event || typeof event !== "object" || !UUID.test(event.id) || !UUID.test(event.sessionId) ||
+          !kinds.has(event.kind) || typeof event.path !== "string" || event.path.length > 500 || !/^\/[^?#\s]*$/.test(event.path) ||
+          (event.productId != null && !UUID.test(event.productId)) ||
+          (event.variantId != null && !UUID.test(event.variantId)) ||
+          (event.campaignRecipient != null && !UUID.test(event.campaignRecipient)) ||
+          !validOptionalString(event.utmSource, 100) || !validOptionalString(event.utmMedium, 100) ||
+          !validOptionalString(event.utmCampaign, 150) || !validOptionalString(event.utmContent, 150) ||
+          !validOptionalString(event.utmTerm, 150) || !validOptionalString(event.referrerHost, 253) ||
+          (event.quantity != null && (!Number.isInteger(event.quantity) || event.quantity < 1 || event.quantity > 100)))
+      ) return json({ error: "Invalid events" }, 400);
+      try {
+        await client.analyticsEvents({
+          origin: url.origin,
+          emailVisitTracking: body.emailVisitTracking === true,
+          events: body.events.map(({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient, utmSource, utmMedium, utmCampaign, utmContent, utmTerm, referrerHost }) =>
+            ({ id, sessionId, kind, path, productId, variantId, quantity, campaignRecipient, ...extractAttribution({ utmSource, utmMedium, utmCampaign, utmContent, utmTerm, referrerHost }) })),
+        });
+      } catch (error) {
+        console.error("Analytics forwarding failed", error);
+      }
+      return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    }
     if (["/checkout/start", "/cart/quote"].includes(pathname)) {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       const body = await boundedJson(request);
@@ -679,7 +723,15 @@ async function handle(request, env, url, reviewOnly, ctx) {
       const countryCode = countries.includes("NO") ? "NO" : countries[0];
       try {
         const session = await delivery(client.createCheckoutSession(
-          { lines, countryCode, returnUrl: `${url.origin}${pathPrefix}/checkout/complete`, merchantCheckoutUrl: `${url.origin}${pathPrefix}/checkout` }, context,
+          {
+            lines,
+            countryCode,
+            returnUrl: `${url.origin}${pathPrefix}/checkout/complete`,
+            merchantCheckoutUrl: `${url.origin}${pathPrefix}/checkout`,
+            ...(typeof body?.analyticsSessionId === "string" && UUID.test(body.analyticsSessionId) ? { analyticsSessionId: body.analyticsSessionId } : {}),
+            ...extractAttribution(body),
+          },
+          context,
           request.headers.get("Idempotency-Key") || crypto.randomUUID(),
         ));
         return json({ checkoutUrl: session.checkoutUrl });

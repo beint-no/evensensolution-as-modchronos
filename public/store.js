@@ -4,7 +4,65 @@ const shopPath = (path) => `${document.body.dataset.pathPrefix || ""}${path}`;
 
 const CART_KEY = "reai-storefront-cart-v1";
 const CHECKOUT_KEY = "reai-storefront-checkout-started";
+const ANALYTICS_SESSION_KEY = "modchronos-analytics-session";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const analyticsEnabled = () =>
+  !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+  !location.hostname.endsWith(".workers.dev") &&
+  navigator.globalPrivacyControl !== true &&
+  navigator.doNotTrack !== "1";
+const cleanTag = (v, max) => (typeof v === "string" ? v.trim().slice(0, max).trim() || undefined : undefined);
+const cleanHost = (v) => {
+  if (typeof v !== "string" || !v) return undefined;
+  try {
+    const h = new URL(v).hostname.toLowerCase().replace(/^www\./, "");
+    const own = location.hostname.toLowerCase().replace(/^www\./, "");
+    return h && h !== own && h.length <= 253 ? h : undefined;
+  } catch { return undefined; }
+};
+let analyticsSession = null;
+function initAnalyticsSession() {
+  if (analyticsSession) return analyticsSession;
+  let id = crypto.randomUUID(), existing = false, savedAttr;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ANALYTICS_SESSION_KEY) || "null");
+    if (saved && UUID.test(saved.id) && Date.now() - saved.at < 30 * 60 * 1000 && saved.at <= Date.now()) {
+      id = saved.id;
+      existing = true;
+      if (saved.attr && typeof saved.attr === "object" && Object.keys(saved.attr).length) savedAttr = saved.attr;
+    }
+    const p = new URL(location.href).searchParams;
+    const landing = {};
+    for (const [k, v, m] of [["utmSource", p.get("utm_source"), 100], ["utmMedium", p.get("utm_medium"), 100], ["utmCampaign", p.get("utm_campaign"), 150], ["utmContent", p.get("utm_content"), 150], ["utmTerm", p.get("utm_term"), 150]]) {
+      const c = cleanTag(v, m);
+      if (c) landing[k] = c;
+    }
+    if (!existing) { const ref = cleanHost(document.referrer); if (ref) landing.referrerHost = ref; }
+    const attr = savedAttr || landing;
+    analyticsSession = { id, attr };
+    sessionStorage.setItem(ANALYTICS_SESSION_KEY, JSON.stringify({ id, at: Date.now(), ...(Object.keys(attr).length ? { attr } : {}) }));
+  } catch { analyticsSession = { id, attr: {} }; }
+  return analyticsSession;
+}
+function trackAnalytics(kind, extra = {}) {
+  try {
+    if (!analyticsEnabled()) return;
+    const s = initAnalyticsSession();
+    const event = { id: crypto.randomUUID(), sessionId: s.id, kind, path: location.pathname || "/", ...extra };
+    if (kind === "page_view") {
+      const r = new URL(location.href).searchParams.get("campaign_recipient");
+      if (r && UUID.test(r)) event.campaignRecipient = r;
+      Object.assign(event, s.attr);
+    }
+    fetch(shopPath("/reai/analytics/events"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ events: [event], emailVisitTracking: true }), keepalive: true }).catch(() => {});
+  } catch {}
+}
+function checkoutAnalytics() {
+  if (!analyticsEnabled()) return {};
+  const s = initAnalyticsSession();
+  return { analyticsSessionId: s.id, ...s.attr };
+}
+trackAnalytics("page_view");
 const TEXT = /^(?:nb|nn|no)(?:-|$)/i.test(document.documentElement.lang) ? {
   calculating: "Beregner pris…",
   discount: "Rabatt",
@@ -346,7 +404,7 @@ if (checkoutButton) {
       const response = await fetch(shopPath("/checkout/start"), {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ lines: readCart() }),
+        body: JSON.stringify({ lines: readCart(), ...checkoutAnalytics() }),
       });
       const result = await response.json();
       if (!response.ok || !result.checkoutUrl) {
