@@ -7,8 +7,8 @@
   },
   "scripts": {
     "dev": "wrangler dev",
-    "check": "node --check src/worker.js && node --check src/checkout.js && node --check src/merchant-checkout.js && node --check public/checkout.js && node --check public/checkout-preview.js && node --check src/preview-alias.js && node --check public/store.js && node --check public/cart-rules.js && node --test src/*.test.js",
-    "deploy": "npm run check && wrangler deploy --config wrangler.alias.jsonc && wrangler deploy",
+    "check": "node --check src/worker.js && node --check src/checkout.js && node --check src/merchant-checkout.js && node --check public/checkout.js && node --check public/checkout-preview.js && node --check public/store.js && node --check public/cart-rules.js && node --test src/*.test.js",
+    "deploy": "npm run check && wrangler deploy",
     "deploy:local": "node tools/worker.mjs deploy",
     "preview:deploy": "node tools/worker.mjs preview",
     "preview:remove": "node tools/worker.mjs remove"

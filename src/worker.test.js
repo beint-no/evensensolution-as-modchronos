@@ -160,7 +160,7 @@ test("serves Disallow: / robots.txt on workers.dev and in CHECKOUT_ENABLED mode"
   assert.equal(await aliasGet.text(), "User-agent: *\nDisallow: /\n");
 
   const primaryHead = await worker.fetch(
-    new Request("https://reai-store-9bd71d09ac8b4b87b22a7719893327d5.respiro.workers.dev/robots.txt", { method: "HEAD" }),
+    new Request("https://legacy-modchronos.respiro.workers.dev/robots.txt", { method: "HEAD" }),
     { CANONICAL_HOSTNAME: "modchronos.respiro.workers.dev", CHECKOUT_ENABLED: "false" },
   );
   assert.equal(primaryHead.status, 200);
