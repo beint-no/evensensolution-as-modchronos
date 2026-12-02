@@ -11,7 +11,7 @@ Source code for [modchronos.com](https://modchronos.com) (Evensensolution AS).
 
 ## Managing products, prices, and orders
 
-Products, descriptions, prices, stock, collections, discounts (`3FOR2`), shipping, and orders are managed in **ReAI** ([app.reai.no](https://app.reai.no)) — or directly from an AI assistant connected to the ReAI MCP server (`https://app.reai.no/mcp`).
+Products, descriptions, prices, stock, collections, discounts (`VELKOMMEN10`), shipping, and orders are managed in **ReAI** ([app.reai.no](https://app.reai.no)) — or directly from an AI assistant connected to the ReAI MCP server (`https://app.reai.no/mcp`).
 
 This repository controls the storefront design, layout, copy, and static pages (`Om oss`, `Frakt`, `Retur`, `Kjøpsvilkår`, `Personvern`, `Kontakt`).
 
