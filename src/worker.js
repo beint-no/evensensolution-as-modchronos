@@ -1,4 +1,4 @@
-import { ReaiSiteClient } from "../packages/reai-site-client/client.mjs";
+import { ReaiSiteClient } from "../reai/client/index.mjs";
 import { brandContent } from "./brand-content.js";
 import { sourcePages } from "./source-pages.js";
 import { englishPages } from "./english-pages.js";
