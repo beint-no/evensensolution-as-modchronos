@@ -21,7 +21,7 @@ try {
     const product=catalog.products.find(p=>p.variants.some(v=>v.id===line.variantId));
     const row=document.createElement('article');row.className='co-product';
     const picture=document.createElement('div');picture.className='co-image';
-    const img=document.createElement('img');img.src=product.images[0]?.url||'/assets/modchronos-logo.jpg';img.alt=product.title;img.width=72;img.height=84;
+    const img=document.createElement('img');img.src=product.images[0]?.url||'/assets/modchronos-logo.avif';img.alt=product.title;img.width=72;img.height=84;
     const count=document.createElement('span');count.textContent=String(line.quantity);picture.append(img,count);
     const title=document.createElement('strong');title.textContent=product.title;
     const value=document.createElement('span');value.textContent=money(line.total);row.append(picture,title,value);products.append(row);

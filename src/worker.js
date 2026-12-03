@@ -158,21 +158,21 @@ function page(site, store, title, body, status = 200, { cacheControl = "no-store
   <meta name="theme-color" content="#111111">
   <title>${escapeHtml(title)} · ${escapeHtml(name)}</title>
   ${preconnectOrigin ? `<link rel="preconnect" href="${escapeHtml(preconnectOrigin)}" crossorigin>` : ""}
-  <link rel="icon" href="/assets/modchronos-logo.jpg" type="image/jpeg">
+  <link rel="icon" href="/assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}">
 </head>
 <body data-path-prefix="${store?.pathPrefix || ""}">
   <a class="skip-link" href="#main">${t.skip}</a>
   <div class="announcement">${t.brandStrip}</div>
   <header class="site-header-wrap"><div class="site-header shell">
-    <a class="wordmark" href="${path("/")}" aria-label="ModChronos"><img src="/assets/modchronos-logo.jpg" alt="ModChronos" width="220" height="48"></a>
+    <a class="wordmark" href="${path("/")}" aria-label="ModChronos"><img src="/assets/modchronos-logo.avif" alt="ModChronos" width="220" height="48"></a>
     <nav class="desktop-nav" aria-label="${t.shop}"><a href="${path("/collections/all")}">${t.watches}</a><a href="${path("/collections")}">${t.collections}</a><a href="${path("/pages/about")}">${t.about}</a><a href="${path("/pages/contact")}">${t.contact}</a></nav>
     <div class="header-actions">${alternate ? `<a class="language-link" href="${alternate.href}" lang="${alternate.lang}" hreflang="${alternate.lang}" aria-label="${alternate.label}">${alternate.shortLabel}</a>` : ""}<a href="${path("/search")}" class="search-link">${t.search}</a><a class="cart-link" href="${path("/cart")}">${t.cart} <span class="cart-badge" data-cart-count>0</span></a>
     <details class="mobile-menu"><summary>${t.menu}</summary><nav aria-label="${t.menu}"><a href="${path("/collections/all")}">${t.watches}</a><a href="${path("/collections")}">${t.collections}</a><a href="${path("/pages/about")}">${t.about}</a><a href="${path("/pages/contact")}">${t.contact}</a><a href="${path("/search")}">${t.search}</a></nav></details></div>
   </div></header>
   <main id="main">${body}</main>
   <footer class="site-footer"><div class="shell footer-grid">
-    <div class="footer-brand"><a class="wordmark" href="${path("/")}"><img src="/assets/modchronos-logo.jpg" alt="ModChronos" width="220" height="48"></a><p>${escapeHtml(content.aboutIntro)}</p>${paymentChipsHtml(t.paymentMethodsLabel)}</div>
+    <div class="footer-brand"><a class="wordmark" href="${path("/")}"><img src="/assets/modchronos-logo.avif" alt="ModChronos" width="220" height="48"></a><p>${escapeHtml(content.aboutIntro)}</p>${paymentChipsHtml(t.paymentMethodsLabel)}</div>
     <div><h2>${t.shop}</h2><a href="${path("/collections/all")}">${t.allProducts}</a><a href="${path("/collections")}">${t.collections}</a>${footerCollections}<a href="${path("/cart")}">${t.yourCart}</a></div>
     <div><h2>${t.help}</h2><a href="${path("/pages/contact")}">${t.contact}</a><a href="${path("/pages/shipping")}">${t.shipping}</a><a href="${path("/policies/returns")}">${t.returns}</a></div>
     <div><h2>${t.about}</h2><a href="${path("/pages/about")}">${t.ourStory}</a>${contact}<a href="${path("/policies/privacy")}">${t.privacy}</a><a href="${path("/policies/terms")}">${t.terms}</a></div>
