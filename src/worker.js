@@ -1,4 +1,5 @@
 import { ReaiSiteClient } from "../reai/client/index.mjs";
+import { verifyTurnstileToken } from "../reai/sdk/index.mjs";
 import { brandContent } from "./brand-content.js";
 import { sourcePages } from "./source-pages.js";
 import { englishPages } from "./english-pages.js";
@@ -651,8 +652,23 @@ async function handle(request, env, url, reviewOnly, ctx) {
         return json({ error: "Invalid subscription request" }, 400);
       }
       if (reviewOnly) return json({ accepted: true, preview: true });
+      if (env.TURNSTILE_SECRET_KEY) {
+        const verified = await verifyTurnstileToken({
+          token: body?.turnstileToken,
+          secret: env.TURNSTILE_SECRET_KEY,
+          remoteIp: request.headers.get("CF-Connecting-IP"),
+          expectedHostname: url.hostname,
+          expectedAction: "newsletter",
+        });
+        if (!verified.ok) return json({ error: "Signup verification failed" }, 403);
+      }
       try {
-        const result = await client.subscribeNewsletter({ email, consent: true, locale: context.locale });
+        const result = await client.subscribeNewsletter({
+          email,
+          consent: true,
+          locale: context.locale,
+          ...(env.TURNSTILE_SECRET_KEY ? { humanVerified: true } : {}),
+        });
         if (!result.response.ok) {
           const details = await result.response.json().catch(() => ({}));
           return json({ error: details.detail || "Subscription failed" }, result.response.status >= 400 && result.response.status < 500 ? result.response.status : 502);
