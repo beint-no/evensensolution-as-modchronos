@@ -324,3 +324,13 @@ test("focuses storefront on quality/shipping USPs without 3-for-2 and proxies 10
     locale: "nb-NO",
   });
 });
+
+test("permanently redirects www.modchronos.com to apex modchronos.com preserving path and query", async () => {
+  for (const method of ["GET", "HEAD"]) {
+    const res = await worker.fetch(new Request("https://www.modchronos.com/products/lamp?ref=nav", { method }), {});
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("location"), "https://modchronos.com/products/lamp?ref=nav");
+    assert.equal(res.headers.get("strict-transport-security"), "max-age=31536000");
+    assert.equal(res.headers.get("x-robots-tag"), null);
+  }
+});
