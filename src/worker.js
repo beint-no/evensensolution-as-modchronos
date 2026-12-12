@@ -561,6 +561,19 @@ function routeHandle(pathname, segment) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.hostname.toLowerCase() === `www.${LIVE_HOSTNAME}` && ["GET", "HEAD"].includes(request.method)) {
+      const destination = new URL(url.href);
+      destination.protocol = "https:";
+      destination.hostname = LIVE_HOSTNAME;
+      const headers = new Headers({
+        location: destination.href,
+        "cache-control": "public, max-age=86400",
+      });
+      if (url.protocol === "https:") {
+        headers.set("strict-transport-security", "max-age=31536000");
+      }
+      return new Response(null, { status: 301, headers });
+    }
     const reviewOnly = env.CHECKOUT_ENABLED === "false" || url.protocol !== "https:" || url.hostname !== LIVE_HOSTNAME;
     const response = await handle(request, env, url, reviewOnly, ctx);
     const headers = new Headers(response.headers);
