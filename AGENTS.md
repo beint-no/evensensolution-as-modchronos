@@ -22,7 +22,7 @@ This repository is public and uses GitHub Actions with OIDC (no secrets stored i
 1. Create a branch from `main` and make your changes.
 2. Run `npm ci` (once) and `npm run check` locally before pushing.
 3. Open a Pull Request on GitHub (`beint-no/evensensolution-as-modchronos`).
-4. **Automatic PR preview:** Opening or pushing to a PR automatically builds, runs `npm run check`, and publishes an isolated, read-only preview URL as a comment on the PR. Previews are removed automatically when the PR closes.
+4. Run the PR previews workflow manually with the PR number to create or refresh a read-only preview. Run it again after the PR closes to remove the preview.
 5. **Automatic production deploy:** Merging (squash merge) the PR into `main` runs `npm run check`, builds the Worker, and deploys live to `https://modchronos.com` automatically.
 
 Keep the existing managed Worker name `modchronos` and `wrangler.jsonc` bindings intact.
