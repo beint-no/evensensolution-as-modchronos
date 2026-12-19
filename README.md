@@ -17,7 +17,7 @@ This repository controls the storefront design, layout, copy, and static pages (
 
 ## Local verification
 
-Requires Node.js 26+:
+Requires Node.js 26.15.1+ and npm 12.2.3+:
 
 ```sh
 npm ci
